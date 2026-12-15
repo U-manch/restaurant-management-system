@@ -75,13 +75,17 @@ TEMPLATES = [
 WSGI_APPLICATION = 'restaurant_project.wsgi.application'
 
 
+# Persistent storage: Railway sets this when a volume is attached
+DATA_DIR = Path(os.environ.get('RAILWAY_VOLUME_MOUNT_PATH') or BASE_DIR)
+
+
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': DATA_DIR / 'db.sqlite3',
     }
 }
 
@@ -128,7 +132,7 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 # Media files
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = DATA_DIR / 'media'
 
 
 # Login/Logout redirects
