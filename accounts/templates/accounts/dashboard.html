@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h1>🍕 Dashboard</h1>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body text-center">
+                <h3>{{ total_orders }}</h3>
+                <p class="mb-0">Total Orders Today</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body text-center">
+                <h3>{{ active_orders }}</h3>
+                <p class="mb-0">Active Orders</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body text-center">
+                <h3>{{ available_tables }}</h3>
+                <p class="mb-0">Available Tables</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body text-center">
+                <h3>Rs {{ total_revenue|floatformat:2|intcomma }}</h3>
+                <p class="mb-0">Today's Revenue</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Recent Orders</h5>
+    </div>
+    <div class="card-body">
+        {% if recent_orders %}
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Table</th>
+                        <th>Customer</th>
+                        <th>Status</th>
+                        <th>Total</th>
+                        <th>Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in recent_orders %}
+                    <tr>
+                        <td>{{ order.id }}</td>
+                        <td>Table {{ order.table.number }}</td>
+                        <td>{{ order.customer_name|default:"Walk-in" }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if order.status == 'pending' %}bg-warning
+                                {% elif order.status == 'confirmed' %}bg-info
+                                {% elif order.status == 'preparing' %}bg-primary
+                                {% elif order.status == 'ready' %}bg-success
+                                {% elif order.status == 'delivered' %}bg-secondary
+                                {% else %}bg-danger
+                                {% endif %}">
+                                {{ order.get_status_display }}
+                            </span>
+                        </td>
+                        <td>Rs {{ order.get_total|floatformat:2|intcomma }}</td>
+                        <td>{{ order.created_at|timesince }} ago</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="text-muted">No orders yet today.</p>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    // WebSocket connection for real-time updates
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/orders/`;
+    let socket;
+    let reconnectInterval;
+    
+    function connectWebSocket() {
+        socket = new WebSocket(wsUrl);
+        
+        socket.onopen = function(e) {
+            console.log('✅ Connected to order notifications');
+            if (reconnectInterval) {
+                clearInterval(reconnectInterval);
+                reconnectInterval = null;
+            }
+        };
+        
+        socket.onmessage = function(e) {
+            try {
+                const data = JSON.parse(e.data);
+                console.log('📨 Received:', data);
+                
+                if (data.type === 'order_update') {
+                    console.log('📨 Notification:', data.message);
+                    showNotification(data.message);
+                    
+                    // Reload page after 2 seconds
+                    setTimeout(() => {
+                        location.reload();
+                    }, 2000);
+                }
+            } catch (error) {
+                console.error('Error parsing message:', error);
+            }
+        };
+        
+        socket.onclose = function(e) {
+            console.log('❌ Disconnected from order notifications. Code:', e.code, 'Reason:', e.reason);
+            
+            // Try to reconnect after 3 seconds
+            if (!reconnectInterval) {
+                reconnectInterval = setInterval(() => {
+                    console.log('🔄 Attempting to reconnect...');
+                    connectWebSocket();
+                }, 3000);
+            }
+        };
+        
+        socket.onerror = function(error) {
+            console.error('⚠️ WebSocket error:', error);
+        };
+    }
+    
+    // Connect on page load
+    connectWebSocket();
+    
+    function showNotification(message) {
+        // Create toast notification
+        const toast = document.createElement('div');
+        toast.className = 'alert alert-info alert-dismissible fade show position-fixed top-0 end-0 m-3';
+        toast.style.zIndex = '9999';
+        toast.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(toast);
+        
+        // Auto remove after 5 seconds
+        setTimeout(() => {
+            toast.remove();
+        }, 5000);
+    }
+    </script>
+    
+    {% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+
+{% block title %}Tables{% endblock %}
+
+{% block content %}
+<h1>🪑 Tables Management</h1>
+
+<div class="row">
+    {% for table in tables %}
+    <div class="col-md-3 mb-4">
+        <div class="card h-100 
+            {% if table.status == 'available' %}border-success
+            {% elif table.status == 'occupied' %}border-danger
+            {% else %}border-warning
+            {% endif %}">
+            <div class="card-header text-center 
+                {% if table.status == 'available' %}bg-success text-white
+                {% elif table.status == 'occupied' %}bg-danger text-white
+                {% else %}bg-warning text-dark
+                {% endif %}">
+                <h4 class="mb-0">Table {{ table.number }}</h4>
+            </div>
+            <div class="card-body text-center">
+                {% if table.qr_code %}
+                    <img src="{{ table.qr_code.url }}" class="img-fluid mb-3" alt="QR Code" style="max-width: 150px;">
+                {% else %}
+                    <p class="text-muted">No QR Code</p>
+                {% endif %}
+                
+                <p><strong>Capacity:</strong> {{ table.capacity }} people</p>
+                <p><strong>Status:</strong> 
+                    <span class="badge 
+                        {% if table.status == 'available' %}bg-success
+                        {% elif table.status == 'occupied' %}bg-danger
+                        {% else %}bg-warning
+                        {% endif %}">
+                        {{ table.get_status_display }}
+                    </span>
+                </p>
+                
+                <!-- Generate QR Code Button -->
+                {% if not table.qr_code %}
+                    <a href="{% url 'generate_qr_code' table.pk %}" class="btn btn-sm btn-primary mb-2">
+                        Generate QR Code
+                    </a>
+                {% endif %}
+                
+                <!-- Change Status -->
+                <form method="post" action="{% url 'update_table_status' table.pk %}" class="mt-2">
+                    {% csrf_token %}
+                    <select name="status" class="form-select form-select-sm mb-2">
+                        <option value="available" {% if table.status == 'available' %}selected{% endif %}>Available</option>
+                        <option value="occupied" {% if table.status == 'occupied' %}selected{% endif %}>Occupied</option>
+                        <option value="reserved" {% if table.status == 'reserved' %}selected{% endif %}>Reserved</option>
+                    </select>
+                    <button type="submit" class="btn btn-sm btn-secondary w-100">Update Status</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+        <p class="text-muted">No tables yet. Add tables in the admin panel.</p>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Menu{% endblock %}
+
+{% block content %}
+<h1>🍽️ Menu</h1>
+
+{% for category in categories %}
+<div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+        <h4 class="mb-0">{{ category.name }}</h4>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for item in menu_items %}
+                {% if item.category == category %}
+                <div class="col-md-4 mb-3">
+                    <div class="card h-100">
+                        {% if item.image %}
+                            <img src="{{ item.image.url }}" class="card-img-top" alt="{{ item.name }}" style="height: 200px; object-fit: cover;">
+                        {% else %}
+                            <div class="bg-secondary text-white text-center" style="height: 200px; line-height: 200px;">
+                                No Image
+                            </div>
+                        {% endif %}
+                        <div class="card-body">
+                            <h5 class="card-title">{{ item.name }}</h5>
+                            <p class="card-text">{{ item.description|truncatewords:15 }}</p>
+                            <h4 class="text-primary">Rs {{ item.price|floatformat:2|intcomma }}</h4>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% empty %}
+    <p class="text-muted">No categories available.</p>
+{% endfor %}
+{% endblock %}

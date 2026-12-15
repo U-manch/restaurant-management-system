@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Restaurant Management{% endblock %}</title>
-    <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body {
             padding-top: 70px;
@@ -65,6 +65,60 @@
         {% block content %}{% endblock %}
     </div>
 
-    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- ✅ Real-time Order Notifications (runs on every page) -->
+    {% if user.is_authenticated %}
+    <script>
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/orders/`;
+        const socket = new WebSocket(wsUrl);
+
+        socket.onopen = function(e) {
+            console.log('✅ Connected to order notifications');
+        };
+
+        socket.onmessage = function(e) {
+            const data = JSON.parse(e.data);
+            console.log('📨 Received:', data);
+
+            // Only show notification for real order messages (not connection message)
+            if (data.message && data.type !== 'connection') {
+                showNotification(data.message);
+            }
+        };
+
+        socket.onclose = function(e) {
+            console.log('❌ WebSocket disconnected');
+        };
+
+        socket.onerror = function(error) {
+            console.error('⚠️ WebSocket error:', error);
+        };
+
+        function showNotification(message) {
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 80px;
+                right: 20px;
+                background: #28a745;
+                color: white;
+                padding: 15px 20px;
+                border-radius: 10px;
+                z-index: 9999;
+                font-size: 16px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                animation: fadeIn 0.3s ease;
+            `;
+            toast.innerHTML = `🔔 <strong>New Order!</strong><br>${message}`;
+            document.body.appendChild(toast);
+
+            // Auto remove after 5 seconds
+            setTimeout(() => toast.remove(), 5000);
+        }
+    </script>
+    {% endif %}
+
 </body>
 </html>
